@@ -98,7 +98,7 @@ who owns it.
 | Week | Goal | Owner |
 |---|---|---|
 | 1 | | |
-| 2 | | |
+| 2 | Matching | Julian Hanns T. Medalla |
 | 3 | | |
 | 4 | Defense | |
 
@@ -111,7 +111,7 @@ share one. The commit history must agree with this table.
 | Subsystem | Owner |
 |---|---|
 | Buffering and lines (`lines.asm`) | |
-| Matching (`match.asm`) | |
+| Matching (`match.asm`) | Julian Hanns T. Medalla |
 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | |
 
 ## Quirks and Issues
