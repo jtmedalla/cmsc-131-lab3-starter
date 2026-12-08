@@ -46,7 +46,7 @@ segment .text
         global  _index_lines
 
 _index_lines:
-        enter   0,0
+        enter   4,0                     ; one local: the count, kept past popa
         pusha
 
         ;
@@ -66,7 +66,39 @@ _index_lines:
         ; writing at max.
         ;
 
+        ; esi = buf, edi = start of the current line, ecx = bytes left,
+        ; ebx = next entry in out, edx = entries written
+        cld                             ; scasb must walk forward
+        mov     esi, [ebp+8]
+        mov     edi, esi
+        mov     ecx, [ebp+12]
+        mov     ebx, [ebp+16]
+        mov     edx, 0
+
+next_line:
+        cmp     ecx, 0                  ; no bytes left: no more lines
+        jle     done                    ; (empty file, or ended on a newline)
+
+        mov     eax, edi
+        sub     eax, esi
+        mov     [ebx], eax              ; offset = start - buf
+
+        mov     al, 0x0A
+        repne   scasb                   ; edi stops one past the newline
+        jne     done                    ; ZF = 0: hit len with no newline
+        mov     eax, edi
+        dec     eax                     ; the line ends at the newline
+        sub     eax, esi
+        sub     eax, [ebx]              ; length = end - start
+        mov     [ebx+4], eax
+
+        add     ebx, 8                  ; struct line is 8 bytes
+        inc     edx
+        jmp     next_line
+
+done:
+        mov     [ebp-4], edx
         popa
-        mov     eax, 0
+        mov     eax, [ebp-4]            ; return the count
         leave
         ret
