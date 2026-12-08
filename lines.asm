@@ -78,6 +78,8 @@ _index_lines:
 next_line:
         cmp     ecx, 0                  ; no bytes left: no more lines
         jle     done                    ; (empty file, or ended on a newline)
+        cmp     edx, [ebp+20]           ; out is full
+        jge     done
 
         mov     eax, edi
         sub     eax, esi
