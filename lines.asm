@@ -85,9 +85,13 @@ next_line:
 
         mov     al, 0x0A
         repne   scasb                   ; edi stops one past the newline
-        jne     done                    ; ZF = 0: hit len with no newline
+        jne     no_newline              ; ZF = 0: hit len with no newline
         mov     eax, edi
         dec     eax                     ; the line ends at the newline
+        jmp     store_length
+no_newline:
+        mov     eax, edi                ; the line ends at buf + len
+store_length:
         sub     eax, esi
         sub     eax, [ebx]              ; length = end - start
         mov     [ebx+4], eax
