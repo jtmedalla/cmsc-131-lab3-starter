@@ -149,7 +149,7 @@ share one. The commit history must agree with this table.
 
 | Subsystem | Owner |
 |---|---|
-| Buffering and lines (`lines.asm`) | |
+| Buffering and lines (`lines.asm`) | EJ Tolentino |
 | Matching (`match.asm`) | Julian Hanns T. Medalla |
 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 
