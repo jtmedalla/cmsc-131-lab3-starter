@@ -139,7 +139,7 @@ who owns it.
 
 | Week | Goal | Owner |
 |---|---|---|
-| 1 | | |
+| 1 | Buffering and lines| EJ Tolentino|
 | 2 | Matching | Julian Hanns T. Medalla |
 | 3 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 | 4 | Defense | |
