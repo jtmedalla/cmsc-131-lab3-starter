@@ -84,6 +84,13 @@ Keep each part short. Update it when the plan changes.
 The five flags and what each one does. What the oracle is, and what
 agreement with it means for a line that matches inside a longer word.
 
+#### The Five Flags
+- `-n` -> Print the line number and a `:` before each selected line
+- `-c` -> Print only the count of selected lines
+- `-v` -> Select the lines that do not match
+- `-i` -> Ignore case when comparing
+- `-w` -> Match only whole words (the bytes around the match are not A-Z, a-z, 0-9, or `_`)
+
 #### The Oracle
 The Oracle is utilizing the existing implementation of `grep`, which is a tool for searching matching regular
 expression in a text. While return value of grep and rengrep does not coincide, the build script checks for this difference and makes
@@ -105,6 +112,23 @@ routine uses.
 - `edi` -> The address of the pattern
 - other registers are used according to the needs at the time of execution
 
+#### Args
+- `flag_table` -> `"ncviw"` in bit order, so a flag's index in the table is its bit (`-n` = 1 ... `-w` = 16)
+- `ebx` -> The address of `out`, the struct being filled
+- `edx` -> The index of the current token in `argv`
+- `esi` -> The current byte of the token
+- `edi`, `ecx` -> The table pointer and count for `repne scasb`; on a hit the index is 4 - `ecx`
+- `eax` -> The flag byte, then the bit `1 << index` that is ORed into `out->flags`
+- `[esp + 28]` -> The return value is placed in the saved `eax` slot to survive popa
+
+#### Fmt
+- `eax` -> The number, then each quotient after `div`
+- `ebx` -> The divisor, 10
+- `ecx` -> The digit count; each remainder is pushed so the stack reverses the digits
+- `edi` -> The output buffer that `stosb` writes the popped digits into
+- `esi` -> A copy of the digit count, since `loop` uses up `ecx`
+- `[esp + 28]` -> The digit count is placed in the saved `eax` slot to survive popa
+
 ### Timeline
 
 One line per week. Name the subsystem each week finishes and the member
@@ -114,7 +138,7 @@ who owns it.
 |---|---|---|
 | 1 | | |
 | 2 | Matching | Julian Hanns T. Medalla |
-| 3 | | |
+| 3 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 | 4 | Defense | |
 
 ## Subsystem Ownership
@@ -127,7 +151,7 @@ share one. The commit history must agree with this table.
 |---|---|
 | Buffering and lines (`lines.asm`) | |
 | Matching (`match.asm`) | Julian Hanns T. Medalla |
-| Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | |
+| Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 
 ## Quirks and Issues
 

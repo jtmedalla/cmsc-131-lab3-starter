@@ -1,11 +1,6 @@
 ;
 ; fmt.asm - int_to_dec, integer to decimal text. Callable from C.
 ;
-; This is your starting point: it assembles and links as-is, so the build
-; works before you write any code. Right now it writes nothing and returns
-; 0, which makes line numbers print empty. Your job is to replace that with
-; the conversion described below.
-;
 ; The contract, from driver.c:
 ;
 ;       char *out                   [ebp+12]
@@ -62,16 +57,28 @@ segment .text
 _int_to_dec:
         enter   0,0
         pusha
+        cld
 
-        ;
-        ; TODO: convert.
-        ;
-        ; The loop above is the manual's. Your job is to make it write
-        ; into out (which is [ebp+12]) and return the digit count in eax.
-        ; The pop loop writes one byte per digit to out[0..count-1].
-        ;
+        mov     eax, [ebp+8]            ; eax = n
+        mov     edi, [ebp+12]           ; edi = out
+        mov     ebx, 10
+        xor     ecx, ecx                ; digit count
+digit_loop:                             ; bottom-tested, so 0 emits "0"
+        mov     edx, 0                  ; clear before div, as always
+        div     ebx                     ; eax = quotient, edx = remainder
+        add     dl, '0'                 ; remainder to ASCII
+        push    edx                     ; stack reverses them for us
+        inc     ecx
+        cmp     eax, 0
+        jne     digit_loop
 
+        mov     esi, ecx                ; keep the count; loop uses ecx up
+pop_loop:
+        pop     eax
+        stosb                           ; out[i++] = digit
+        loop    pop_loop
+
+        mov     [esp+28], esi           ; the saved eax, so popa hands back the count
         popa
-        mov     eax, 0
         leave
         ret
