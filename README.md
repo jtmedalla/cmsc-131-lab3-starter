@@ -84,11 +84,26 @@ Keep each part short. Update it when the plan changes.
 The five flags and what each one does. What the oracle is, and what
 agreement with it means for a line that matches inside a longer word.
 
+#### The Oracle
+The Oracle is utilizing the existing implementation of `grep`, which is a tool for searching matching regular
+expression in a text. While return value of grep and rengrep does not coincide, the build script checks for this difference and makes
+the appropriate comparison. When the line matches the longer word, then both tools agree and the test would pass. For rengrep,
+it means that the pattern was found / not found and the appropriate return code is signaled back. 
+
 ### Solution architecture
 
 How the four routines split the work. How the line index is built from
 one buffer, how the flag table dispatches, and which registers each
 routine uses.
+
+
+#### Match
+- `[ebp - 4]` -> The return value is placed here to survive popa
+- `[ebp - 8]` -> The start value (increments per each character checked when pattern match fails)
+- `[ebp - 12]` -> The search bound for checking the condition of the for loop
+- `esi` -> The address of the current line
+- `edi` -> The address of the pattern
+- other registers are used according to the needs at the time of execution
 
 ### Timeline
 
