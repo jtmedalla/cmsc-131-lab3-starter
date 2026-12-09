@@ -99,7 +99,7 @@ who owns it.
 |---|---|---|
 | 1 | | |
 | 2 | | |
-| 3 | | |
+| 3 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 | 4 | Defense | |
 
 ## Subsystem Ownership
@@ -112,7 +112,7 @@ share one. The commit history must agree with this table.
 |---|---|
 | Buffering and lines (`lines.asm`) | |
 | Matching (`match.asm`) | |
-| Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | |
+| Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 
 ## Quirks and Issues
 
