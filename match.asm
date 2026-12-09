@@ -68,13 +68,8 @@ _line_matches:
         pusha
 
         cld
-
-        mov     esi, [ebp + 8]          ; the line
-        mov     edi, [ebp + 16]         ; the pattern
-
         mov     eax, [ebp + 12]         ; the linelen
-        mov     ecx, [ebp + 20]         ; the patlen
-        sub     eax, ecx                ; linelen - patlen
+        sub     eax, [ebp + 20]         ; linelen - patlen
         jl      .invalid        
 
         mov     [ebp - 12], eax         ; store the search bound
@@ -97,17 +92,17 @@ _line_matches:
         jnz     .fold_setup   
 
         ; compare patlen bytes at esi against edi 
-        mov     edi, [ebp + 16]
         mov     esi, [ebp + 8]                     
+        add     esi, [ebp - 8]  ; add `start to the line address
+        mov     edi, [ebp + 16]
         mov     ecx, [ebp + 20]
-        add     esi, [ebp - 8]  ; line + start
         repe   cmpsb
         je      .check_whole      
         jmp     .for_pattern
 
 .fold_setup:
         mov     esi, [ebp + 8]
-        add     esi, [ebp - 8]
+        add     esi, [ebp - 8]  ; add `start` to the line address
         mov     edi, [ebp + 16]
         mov     ecx, [ebp + 20]
 
