@@ -64,26 +64,162 @@ segment .text
         global  _line_matches
 
 _line_matches:
-        enter   0,0
+        enter   12,0
         pusha
 
-        ;
-        ; TODO: search.
-        ;
-        ; The loop the manual describes:
-        ;
-        ;   for start = 0 to linelen - patlen:
-        ;       compare patlen bytes at line+start against pat
-        ;       if equal: check word boundaries if whole
-        ;                 return 1 if they pass
-        ;   return 0
-        ;
-        ; The fast path (fold == 0) uses repe cmpsb. The folding path
-        ; compares a byte at a time, folding both sides in a register.
-        ; Both need cld first.
-        ;
+        cld
+        mov     eax, [ebp + 12]         ; the linelen
+        sub     eax, [ebp + 20]         ; linelen - patlen
+        jl      .invalid        
 
+        mov     [ebp - 12], eax         ; store the search bound
+        mov     dword [ebp - 8], -1     ; set the start value to -1
+
+.for_pattern:
+        inc     dword [ebp - 8]         ; increment start
+
+        ; check if start < linelen - patlen
+        mov     eax, [ebp - 8]          ; load start
+        cmp     eax, [ebp - 12]         ; compare start with linelen
+        jg      .invalid                ; if start > linelen - patlen, return invalid
+
+        ; check patlen. empty means the pattern matches for every line (unless whole flag is set))
+        cmp     dword [ebp + 20], 0
+        je      .check_whole
+
+        ; check the fold flag
+        cmp     dword [ebp + 24], 0
+        jnz     .fold_setup   
+
+        ; compare patlen bytes at esi against edi 
+        mov     esi, [ebp + 8]                     
+        add     esi, [ebp - 8]  ; add `start to the line address
+        mov     edi, [ebp + 16]
+        mov     ecx, [ebp + 20]
+        repe   cmpsb
+        je      .check_whole      
+        jmp     .for_pattern
+
+.fold_setup:
+        mov     esi, [ebp + 8]
+        add     esi, [ebp - 8]  ; add `start` to the line address
+        mov     edi, [ebp + 16]
+        mov     ecx, [ebp + 20]
+
+.non_zero_fold:
+        ; run when the value of fold != 0
+        mov     al, [esi]
+        cmp     al, 'A'
+        jb      .line_folded
+        cmp     al, 'Z'
+        ja      .line_folded
+        add     al, 32
+
+.line_folded:
+        ; check if character of line is already folded
+        mov     dl, [edi]
+        cmp     dl, 'A'
+        jb      .pattern_folded
+        cmp     dl, 'Z'
+        ja      .pattern_folded
+        add     dl, 32
+
+.pattern_folded:
+        ; if characters are equal, check the next character alongside
+        ; next character of pattern
+        ;
+        ; if characters are not equal, check next character
+        cmp     al, dl
+        jne     .for_pattern
+        inc     esi
+        inc     edi
+        dec     ecx
+        jnz     .non_zero_fold
+
+.check_whole:
+        ; check if the whole flag is set
+        cmp     dword [ebp + 28], 0
+        je      .valid
+
+        ; check the byte before the candidate, if present.
+        mov     eax, [ebp - 8]
+        test    eax, eax
+        jz      .check_after
+        dec     eax
+        mov     esi, [ebp + 8]
+        mov     al, [esi + eax]
+
+        ; check if the character before is lowercase
+        cmp     al, 'A'
+        jb      .before_lower
+        cmp     al, 'Z'
+        jbe     .for_pattern
+
+.before_lower:
+        ; check if the character before is lowercase
+        cmp     al, 'a'
+        jb      .before_digit
+        cmp     al, 'z'
+        jbe     .for_pattern
+        
+.before_digit:
+        ; check if the  character before is a digit
+        cmp     al, '0'
+        jb      .before_underscore
+        cmp     al, '9'
+        jbe     .for_pattern
+
+.before_underscore:
+        ; check if character before is an underscore
+        cmp     al, '_'
+        je      .for_pattern
+
+.check_after:
+        ; check the byte after the candidate
+        mov     eax, [ebp - 8]
+        add     eax, [ebp + 20]
+        cmp     eax, [ebp + 12]
+        jae     .valid
+        mov     esi, [ebp + 8]
+        mov     al, [esi + eax]
+
+        ; check if character after is uppercase
+        cmp     al, 'A'
+        jb      .after_lower
+        cmp     al, 'Z'
+        jbe     .for_pattern
+
+.after_lower:
+        ; check if character after is lowercase
+        cmp     al, 'a'
+        jb      .after_digit
+        cmp     al, 'z'
+        jbe     .for_pattern
+
+.after_digit:
+        ; check if character after is a digit
+        cmp     al, '0'
+        jb      .after_underscore
+        cmp     al, '9'
+        jbe     .for_pattern
+
+.after_underscore:
+        ; check if character after is an underscore
+        cmp     al, '_'
+        je      .for_pattern
+        jmp     .valid
+
+
+; store return code in [ebp - 4] for both valid and invalid
+.valid:
+        mov     dword [ebp - 4], 1
+        jmp     .return
+
+.invalid:
+        mov     dword [ebp - 4], 0
+
+.return
         popa
-        mov     eax, 0
+        mov     eax, [ebp - 4]
         leave
         ret
