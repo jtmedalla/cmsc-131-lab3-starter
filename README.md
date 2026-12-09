@@ -129,6 +129,9 @@ routine uses.
 - `esi` -> A copy of the digit count, since `loop` uses up `ecx`
 - `[esp + 28]` -> The digit count is placed in the saved `eax` slot to survive popa
 
+#### Lines
+`index_lines` splits the file buffer into lines without copying any text. Each entry in `out` holds only the line's offset and length. After `cld`, `repne scasb` jumps to the next newline. which  runs from where the scan started up to that newline, which is not counted in its length, and the next line begins just after it. If a scan reaches the end with no newline, the leftover bytes become the last line. The loop stops when no bytes are left, so an empty file has 0 lines and a trailing newline adds no blank line. It also stops when `out` reaches `max` entries.
+
 ### Timeline
 
 One line per week. Name the subsystem each week finishes and the member
@@ -136,7 +139,7 @@ who owns it.
 
 | Week | Goal | Owner |
 |---|---|---|
-| 1 | | |
+| 1 | Buffering and lines| EJ Tolentino|
 | 2 | Matching | Julian Hanns T. Medalla |
 | 3 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 | 4 | Defense | |
@@ -149,7 +152,7 @@ share one. The commit history must agree with this table.
 
 | Subsystem | Owner |
 |---|---|
-| Buffering and lines (`lines.asm`) | |
+| Buffering and lines (`lines.asm`) | EJ Tolentino |
 | Matching (`match.asm`) | Julian Hanns T. Medalla |
 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | John Benedict Aparicio |
 
