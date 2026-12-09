@@ -110,7 +110,7 @@ share one. The commit history must agree with this table.
 
 | Subsystem | Owner |
 |---|---|
-| Buffering and lines (`lines.asm`) | |
+| Buffering and lines (`lines.asm`) | EJ Tolentino |
 | Matching (`match.asm`) | |
 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | |
 
