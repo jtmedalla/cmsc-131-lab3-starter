@@ -2,11 +2,6 @@
 ; args.asm - parse_args, the command line to a flag set, a pattern, and a
 ; file name. Callable from C.
 ;
-; This is your starting point: it assembles and links as-is, so the build
-; works before you write any code. Right now it returns -1, which makes
-; rengrep print its usage line for every command. Nothing else runs until
-; this routine works, so write it first. It is the shortest of the four.
-;
 ; The contract, from driver.c:
 ;
 ;       struct args *out            [ebp+16]
@@ -48,36 +43,80 @@
   section .note.GNU-stack noalloc noexec nowrite progbits
 %endif
 
+segment .data
+; Flag characters in bit order: index i is bit 1 << i (FLAG_N .. FLAG_W).
+flag_table      db      "ncviw"
+FLAG_COUNT      equ     $ - flag_table
+
 segment .text
         global  _parse_args
 
 _parse_args:
         enter   0,0
         pusha
+        cld
 
-        ;
-        ; TODO: parse.
-        ;
-        ; The steps the manual describes:
-        ;
-        ;   clear out->flags, out->pattern, out->path
-        ;   for each token in argv[1..argc-1]:
-        ;       if the token is a flag group:
-        ;           for each byte after the dash:
-        ;               find it in the table with repne scasb
-        ;               not found: return the byte
-        ;               set the bit for its index
-        ;       else if out->pattern is empty: out->pattern = token
-        ;       else if out->path is empty:    out->path = token
-        ;       else: return -1
-        ;   return -1 if the pattern or the path is still empty
-        ;   return 0
-        ;
-        ; After repne scasb finds a byte, ecx has been decremented once for
-        ; the hit as well. Work the index out from that before you shift.
-        ;
+        mov     ebx, [ebp+16]           ; ebx = out
+        xor     eax, eax
+        mov     [ebx], eax              ; out->flags = 0
+        mov     [ebx+4], eax            ; out->pattern = NULL
+        mov     [ebx+8], eax            ; out->path = NULL
+        mov     edx, 1                  ; edx = token index, skipping argv[0]
 
-        popa
+next_token:
+        cmp     edx, [ebp+8]            ; full 32-bit argc
+        jge     tokens_done
+        mov     esi, [ebp+12]
+        mov     esi, [esi+edx*4]        ; esi = argv[edx]
+        inc     edx
+        cmp     byte [esi], '-'
+        jne     positional
+        cmp     byte [esi+1], 0
+        je      positional              ; "-" alone is positional
+        inc     esi                     ; step past the dash
+
+next_flag:
+        movzx   eax, byte [esi]         ; zero-extended, so bytes above 127 return positive
+        test    eax, eax
+        jz      next_token
+        mov     edi, flag_table
+        mov     ecx, FLAG_COUNT
+        repne   scasb
+        jne     return                  ; not in the table: eax holds the byte
+        ; ecx counted the hit too, so the index is FLAG_COUNT - 1 - ecx.
+        mov     eax, FLAG_COUNT - 1
+        sub     eax, ecx
+        mov     ecx, eax
+        mov     eax, 1
+        shl     eax, cl
+        or      [ebx], eax
+        inc     esi
+        jmp     next_flag
+
+positional:
+        cmp     dword [ebx+4], 0
+        jne     .second
+        mov     [ebx+4], esi            ; first positional: the pattern
+        jmp     next_token
+.second:
+        cmp     dword [ebx+8], 0
+        jne     .third
+        mov     [ebx+8], esi            ; second positional: the file
+        jmp     next_token
+.third:
+        mov     eax, -1                 ; a third positional
+        jmp     return
+
+tokens_done:
         mov     eax, -1
+        cmp     dword [ebx+4], 0
+        je      return
+        cmp     dword [ebx+8], 0
+        je      return
+        xor     eax, eax
+
+return:
+        mov     [esp+28], eax           ; the saved eax, so popa hands it back
+        popa
         leave
         ret
